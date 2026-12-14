@@ -1,0 +1,31 @@
+name: refresh-jp-pool
+on:
+  schedule:
+    - cron: "17 * * * *"   # hourly
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: refresh-jp-pool
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build jp.yaml from VPN Gate list
+        run: python3 scripts/build_jp.py
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add jp.yaml
+          if git diff --cached --quiet; then
+            echo "No change"
+          else
+            git commit -m "refresh JP pool $(date -u +%FT%TZ)"
+            git push
+          fi
